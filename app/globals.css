@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-maroon: #8c1c2c;
+  --color-maroon-dark: #431322;
+  --color-maroon-soft: #f8e8e9;
+  --color-paper: #faf7f3;
+  --color-ink: #23181c;
+  --color-muted: #68595d;
+  --color-line: #e8deda;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-maroon);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .aki-hero {
+    background: radial-gradient(ellipse at 95% 95%, #892d43, transparent 56%), #431322;
+  }
+
+  .aki-door-art {
+    background:
+      linear-gradient(#ffc9ae24 1px, transparent 1px),
+      linear-gradient(90deg, #ffc9ae24 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: center;
+    mask-image: radial-gradient(ellipse at center, black 20%, transparent 72%);
+  }
+}
