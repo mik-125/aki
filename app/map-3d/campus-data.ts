@@ -9,10 +9,10 @@ type LibraryFloor = {
   spaces: readonly StudySpace[];
 };
 
-export const campusCenter: [number, number] = [139.71985, 35.70965];
+export const campusCenter: [number, number] = [139.71996, 35.70914];
 export const campusBounds: [[number, number], [number, number]] = [
-  [139.71755, 35.70805],
-  [139.72175, 35.71115],
+  [139.71665, 35.70658],
+  [139.72328, 35.7117],
 ];
 
 export const centralLibrary = {

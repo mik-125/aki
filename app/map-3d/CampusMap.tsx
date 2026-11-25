@@ -1,6 +1,6 @@
 "use client";
 
-import type { ExpressionSpecification, GeoJSONSourceSpecification, Map as CampusMapInstance, Marker as CampusMarker, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSourceSpecification, Map as CampusMapInstance, Popup as CampusPopup, StyleSpecification } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { campusBounds, campusCenter, campusMapUrl, centralLibrary, plateauDatasetUrl } from "./campus-data";
 
@@ -23,7 +23,7 @@ const roofColor: ExpressionSpecification = [
   ["step", fullBuildingHeight, "#ba8c6b",
     9, "#d2ab70", 15, "#b67661", 23, "#c69b67", 30, "#719f91", 43, "#9387af", 56, "#6d90af"],
 ];
-const overview = { bearing: 0, pitch: 47 };
+const overview = { bearing: 180, pitch: 47 };
 const selectionClasses = "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium";
 const selectedClasses = "border-maroon bg-maroon-soft text-maroon-dark";
 const unselectedClasses = "border-neutral-200 bg-white hover:bg-neutral-50";
@@ -131,15 +131,18 @@ export default function CampusMap() {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let disposed = false;
     let map: CampusMapInstance | undefined;
-    let marker: CampusMarker | undefined;
+    let hoverPopup: CampusPopup | undefined;
     let stopReveal: (() => void) | undefined;
     let loaded = false;
 
     async function initializeMap(container: HTMLDivElement) {
       try {
-        const [{ Map, Marker, NavigationControl, setWorkerUrl }, response] = await Promise.all([
+        const [{ Map, NavigationControl, Popup, setWorkerUrl }, response] = await Promise.all([
           import("maplibre-gl"),
-          fetch("/maps/waseda-campus.geojson", { signal: controller.signal }),
+          fetch("/maps/waseda-campus.geojson?v=numbered-buildings", {
+            signal: controller.signal,
+            cache: "no-store",
+          }),
         ]);
         if (!response.ok) throw new Error("Campus map data is unavailable");
         const data: GeoJSONSourceSpecification["data"] = await response.json();
@@ -186,19 +189,24 @@ export default function CampusMap() {
         campusMap.on("webglcontextrestored", () => setMapStatus(loaded ? "ready" : "loading"));
         campusMap.once("load", () => {
           loaded = true;
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = "18 · Central Library";
-          button.setAttribute("aria-label", "Explore Central Library, Building 18");
-          button.className = "min-h-11 rounded-lg border-2 border-white bg-maroon px-3 text-xs font-semibold whitespace-nowrap text-white shadow-md hover:bg-maroon-dark";
-          button.addEventListener("click", openLibrary);
-          marker = new Marker({ element: button, anchor: "bottom", offset: [0, -8] })
-            .setLngLat(centralLibrary.location)
-            .addTo(campusMap);
-
+          hoverPopup = new Popup({ closeButton: false, closeOnClick: false, offset: 12 });
           campusMap.on("click", libraryLayer, openLibrary);
-          campusMap.on("mouseenter", libraryLayer, () => { campusMap.getCanvas().style.cursor = "pointer"; });
-          campusMap.on("mouseleave", libraryLayer, () => { campusMap.getCanvas().style.cursor = ""; });
+          campusMap.on("mousemove", roofLayer, (event) => {
+            const feature = event.features?.[0];
+            if (!feature || !hoverPopup) return;
+            const label = typeof feature.properties?.label === "string"
+              ? feature.properties.label
+              : "Waseda campus building";
+            const content = document.createElement("strong");
+            content.className = "block text-xs font-semibold text-maroon-dark";
+            content.textContent = label;
+            campusMap.getCanvas().style.cursor = "pointer";
+            hoverPopup.setLngLat(event.lngLat).setDOMContent(content).addTo(campusMap);
+          });
+          campusMap.on("mouseleave", roofLayer, () => {
+            campusMap.getCanvas().style.cursor = "";
+            hoverPopup?.remove();
+          });
           setMapStatus((current) => current === "unavailable" ? current : "ready");
           if (animateBuildings) stopReveal = revealBuildings(campusMap, reducedMotion);
         });
@@ -212,7 +220,7 @@ export default function CampusMap() {
       disposed = true;
       controller.abort();
       stopReveal?.();
-      marker?.remove();
+      hoverPopup?.remove();
       map?.remove();
       mapRef.current = null;
     };
