@@ -2,6 +2,8 @@
 
 *Last updated 27 November 2026. This is desk research from RuView's code and docs. Nothing has been tested on our boards yet. RuView changes several times a day, so recheck anything here before acting on it.*
 
+*This research came before the design. Where the two differ, [ARCHITECTURE.md](ARCHITECTURE.md) is the current plan. The step-by-step board setup is in [install-ruview-atoms3.md](install-ruview-atoms3.md).*
+
 ## Summary
 
 - **RuView is not a code library.** It has three parts: firmware (the program that runs on each board), a server that runs on a computer on site, and an API our app reads from.
@@ -78,55 +80,10 @@ This is what RuView's own documentation says:
 
 ## 4. Setup steps (RuView as-is)
 
-*The full step-by-step guide for the boards is [install-ruview-atoms3.md](install-ruview-atoms3.md). This section is the short version, including the server.*
-
-You'll need Docker, Python and esptool (`python -m pip install esptool==5.6.0 esp-idf-nvs-partition-gen==0.3.0`).
-
-**1. Get RuView at the pinned version**, ideally from our own fork:
-
-```bash
-git clone --branch v0.8.18-esp32 https://github.com/ruvnet/RuView.git
-cd RuView
-```
-
-**2. Add the AtomS3 settings file and build.** Save this as `firmware/esp32-csi-node/sdkconfig.defaults.atoms3`:
-
-```
-# Turn off RuView's flashing-light feature (the AtomS3 has no light on the pin RuView uses)
-CONFIG_LED_GAMMA_VIZ=n
-```
-
-Then build once. This combines RuView's defaults, its "no screen" setting and our file:
-
-```bash
-docker run --rm -v "$(pwd)/firmware/esp32-csi-node:/project" -w /project espressif/idf:v5.4 bash -c \
-  "rm -rf build sdkconfig && \
-   idf.py -DSDKCONFIG_DEFAULTS='sdkconfig.defaults;sdkconfig.defaults.devkitc;sdkconfig.defaults.atoms3' set-target esp32s3 && \
-   idf.py -DSDKCONFIG_DEFAULTS='sdkconfig.defaults;sdkconfig.defaults.devkitc;sdkconfig.defaults.atoms3' build"
-```
-
-**3. Check each board, then flash it.** On a Mac the board shows up as `/dev/cu.usbmodem…`:
-
-```bash
-python -m esptool --port /dev/cu.usbmodemXXXX chip-id    # should say ESP32-S3
-python -m esptool --port /dev/cu.usbmodemXXXX flash-id   # should show 8 MB
-
-python -m esptool --chip esp32s3 --port /dev/cu.usbmodemXXXX --baud 460800 \
-  write_flash --flash_mode dio --flash_size 8MB \
-  0x0     firmware/esp32-csi-node/build/bootloader/bootloader.bin \
-  0x8000  firmware/esp32-csi-node/build/partition_table/partition-table.bin \
-  0xf000  firmware/esp32-csi-node/build/ota_data_initial.bin \
-  0x20000 firmware/esp32-csi-node/build/esp32-csi-node.bin
-```
-
-If the Mac can't connect, M5Stack's instructions are to hold the reset button on the side for about 2 seconds until a green light shows, then try again.
-
-**4. Give each board its WiFi details, the server's address and its own number.** Every board defaults to number 1, so set `--node-id` or the boards overwrite each other. Leave out the password option and the script asks for it, which keeps it out of shell history. The AtomS3 only joins 2.4 GHz WiFi.
-
-```bash
-python firmware/esp32-csi-node/provision.py --port /dev/cu.usbmodemXXXX \
-  --ssid "OurWiFi" --target-ip <server box IP> --node-id 1    # 2, 3, … for the next boards
-```
+**1–4. Build the firmware and set up each board.** Follow Parts 1 and 2 of [install-ruview-atoms3.md](install-ruview-atoms3.md). In short:
+- Build RuView's firmware yourself, at the pinned version, with an extra settings file that turns off its light feature (see [section 2](#2-our-hardware)).
+- Flash it to each board over USB-C.
+- Give each board the WiFi details, the server's address and its own `--node-id`. Every board defaults to 1, and boards with the same number overwrite each other's data.
 
 **5. Start the server on the on-site box** (see section 5). Replace `192.168.1.0/24` with the network's address range:
 
@@ -162,7 +119,7 @@ If a board sends too few measurements, run `python scripts/csi-udp-poke.py <boar
 **Not in the cloud.** Boards send their measurements without encryption or a password. A cloud server would have to accept that traffic from the open internet, where anyone could send it fake data.
 
 **Use a small always-on computer on the same network as the boards:**
-- **Hardware:** a Raspberry Pi 5, a mini PC, or any always-on Linux machine already on site. RuView's server image is published for both ARM (Raspberry Pi) and Intel/AMD computers. One box handles a few boards easily.
+- **Hardware:** a Raspberry Pi 5, a mini PC, or any always-on Linux machine already on site. RuView's server image is published for both ARM (Raspberry Pi) and Intel/AMD computers. One box handles a few boards easily. The options and prices are compared in [box-hardware.md](box-hardware.md).
 - **Fixed address:** give the box a fixed address in the router settings, so the boards can always find it.
 - **Restarts:** the `--restart unless-stopped` option brings RuView back after a power cut. If the box goes down, sensing pauses; the boards keep sending and the box picks up again when it's back.
 
@@ -174,6 +131,8 @@ If a board sends too few measurements, run `python scripts/csi-udp-poke.py <boar
 | **B. A small forwarder** | ~30–50 lines | The client in section 6 runs on the box and sends each change to our backend over HTTPS. We get full control over the format. |
 | **C. A private tunnel** (Tailscale or WireGuard) | None | Our backend reaches the box as if it were on the same network. It's also handy for remote maintenance, but it's more to manage. |
 | **D. App on the same network** | None | The app's backend connects to the box directly. |
+
+**Chosen: option B.** [ARCHITECTURE.md](ARCHITECTURE.md) develops it into the "room bridge", which also maps boards to rooms and sends a heartbeat.
 
 ---
 
@@ -196,7 +155,7 @@ If a board sends too few measurements, run `python scripts/csi-udp-poke.py <boar
 | `classification.motion_level` | `"absent"`, `"present_still"` or `"present_moving"` |
 | `classification.presence` / `.confidence` | true/false, and a 0–1 score |
 | `nodes[].node_inference` | Each board's own result |
-| `room_inference` | All boards combined; use this once there are several boards. Its exact fields aren't checked yet. |
+| `room_inference` | All boards combined; use this once there are several boards. Its exact fields weren't checked for this research. [ARCHITECTURE.md](ARCHITECTURE.md) lists the ones the room bridge plans to read. |
 
 **Our frontend shouldn't call RuView directly:**
 1. **The password.** RuView has one master password that also controls settings, recordings and models. Anything in frontend code is visible to every visitor.
@@ -266,6 +225,8 @@ For internal testing on site, RuView's built-in dashboard at `http://<box>:3000/
 
 Most of the work is setup, board placement, checking results against reality, and keeping up with RuView updates.
 
+This counts only a minimal connection to our app. The fuller design in [ARCHITECTURE.md](ARCHITECTURE.md), with a room bridge, an API and a database, estimates about 200–350 lines.
+
 ---
 
 ## 9. Alternatives: writing our own firmware
@@ -302,11 +263,11 @@ Most of the work is setup, board placement, checking results against reality, an
 - **If RuView detects clearly better:** choose option 2 (or option 1 if we don't need the boards for anything else).
 - **If detection on the board is good enough:** choose option 3, built on esp-radar. It has the simplest setup and the cleanest license for a company.
 
-**Open questions:**
-- Will our app run in the cloud or on site? This decides between MQTT, a forwarder, or a direct connection.
-- What language is our app's backend written in?
-- Who looks after the on-site box?
-- Which option, once the trial is done?
+**Open questions at the time of this research.** [ARCHITECTURE.md](ARCHITECTURE.md) now tracks these.
+- **Will our app run in the cloud or on site?** Answered: in the cloud, with a forwarder on the box (option B in section 5).
+- **What language is our app's backend written in?** Answered: TypeScript, as API routes in this Next.js app.
+- **Who looks after the on-site box?** Still open.
+- **Which option, once the trial is done?** Still open.
 
 ---
 

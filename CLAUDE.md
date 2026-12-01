@@ -78,4 +78,4 @@ Read `docs/ARCHITECTURE.md` before working on `/vacancy`, `/connector`, API rout
 - **Room status is `empty`, `occupied` or `unknown`.** Never show `empty` when data is missing or stale.
 - **`count` stays `null`.** RuView's head counts are unreliable; it reliably detects presence only.
 - **Each study space will need a stable `id` and a `capacity`** in `campus-data.ts`.
-- **The TODO in `app/connector/page.tsx` is out of date.** Browsers don't connect to the boards, so Connector becomes a sensor status page instead.
+- **Connector becomes a sensor status page.** Browsers don't connect to the boards, so the page's disabled "Connect device" button and its description in `lib/nav.ts` reflect an older plan.

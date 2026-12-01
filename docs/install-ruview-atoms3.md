@@ -218,7 +218,7 @@ Put a label with the board number on the board. Add a row to the inventory sheet
 
 ## Part 3: First run in the room
 
-1. **Check that the server sees the board.** On the on-site box (server setup is in section 4 of the [findings doc](ruview-esp32-findings.md)):
+1. **Check that the server sees the board.** On the on-site box (server setup is in [section 4 of the findings doc](ruview-esp32-findings.md#4-setup-steps-ruview-as-is), steps 5–6):
    ```bash
    curl -s -H "Authorization: Bearer $RUVIEW_API_TOKEN" localhost:3000/api/v1/nodes
    ```

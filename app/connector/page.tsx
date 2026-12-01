@@ -4,7 +4,8 @@ import PlaceholderPage from "../../components/PlaceholderPage";
 export const metadata: Metadata = { title: "Connector" };
 
 export default function ConnectorPage() {
-  // TODO(feature): Connect to the ESP32 and reflect the real connection status.
+  // TODO(feature): Replace with a sensor status page (each board's room, online/offline,
+  // last seen) backed by GET /api/sensors. Browsers can't connect to the boards; see docs/ARCHITECTURE.md.
   return (
     <PlaceholderPage href="/connector">
       <div className="flex flex-wrap items-center gap-3">

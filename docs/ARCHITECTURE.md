@@ -216,7 +216,7 @@ Ways to get real counts for large areas, which we haven't researched in depth ye
 | `app/api/rooms/route.ts` | **New.** `GET`: latest state per room, with old data marked `unknown`. |
 | `app/api/sensors/route.ts` | **New.** `GET`: board online/offline status for the Connector page. |
 | `app/vacancy/page.tsx` | Replace the placeholder with the room list, refreshing every 15–30 seconds. |
-| `app/connector/page.tsx` | Turn it into a **sensor status** page: each board's room, online/offline and last seen. Browsers can't connect to boards directly, so the "Connect device" button doesn't fit. Staff set up boards once over USB (see the findings doc). |
+| `app/connector/page.tsx` | Turn it into a **sensor status** page: each board's room, online/offline and last seen. Browsers can't connect to boards directly, so the "Connect device" button doesn't fit. Staff set up boards once over USB (see [install-ruview-atoms3.md](install-ruview-atoms3.md)). |
 | `app/map-3d/CampusMap.tsx` | Later: colour spaces by status. |
 | Room bridge | Lives outside the Next.js app because it runs on the on-site box. Use its own folder (for example `bridge/`) or its own repo. |
 
@@ -228,7 +228,7 @@ Ways to get real counts for large areas, which we haven't researched in depth ye
 
 ## Build order
 
-1. **Trial (1–2 weeks) and permissions, at the same time.** Run the side-by-side sensor test from the findings doc in one small group study room. Start the conversations with the library, university IT and the privacy review now, because they take the longest.
+1. **Trial (1–2 weeks) and permissions, at the same time.** Run the side-by-side sensor test from the [findings doc](ruview-esp32-findings.md#10-recommendation-and-next-steps) in one small group study room. Start the conversations with the library, university IT and the privacy review now, because they take the longest.
 2. **One room, end to end.** One board, the box, the bridge, the API and the `/vacancy` page showing Free / In use / No data.
 3. **More rooms.** Add the Group Study Rooms, the sensor status page and map colouring.
 4. **Counts for large areas.** Choose and connect a counting source for the Commons and reading rooms.
