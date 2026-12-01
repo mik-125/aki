@@ -25,7 +25,8 @@ const roofColor: ExpressionSpecification = [
   "bronze", "#a48b66",
   ["step", fullBuildingHeight, "#dedcd8", 28, "#cbc9c6"],
 ];
-const overview = { bearing: 180, pitch: 47 };
+const overview = { bearing: 155, pitch: 57 };
+const overviewFieldOfView = 30;
 const selectionClasses = "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium";
 const selectedClasses = "border-maroon bg-maroon-soft text-maroon-dark";
 const unselectedClasses = "border-neutral-200 bg-white hover:bg-neutral-50";
@@ -80,7 +81,8 @@ const style: Omit<StyleSpecification, "sources"> = {
 };
 
 function resetCampusView(map: CampusMapInstance) {
-  const boundsCamera = map.cameraForBounds(campusBounds, { padding: 54, bearing: overview.bearing });
+  const padding = map.getCanvas().clientWidth < 480 ? 30 : 36;
+  const boundsCamera = map.cameraForBounds(campusBounds, { padding, bearing: overview.bearing });
   map.jumpTo({ ...overview, center: boundsCamera?.center ?? campusCenter, zoom: boundsCamera?.zoom ?? 15.6 });
 }
 
@@ -179,14 +181,18 @@ export default function CampusMap() {
           ...overview,
           minZoom: 14.8,
           maxZoom: 19.5,
-          maxPitch: 65,
+          dragRotate: false,
+          touchPitch: false,
           scrollZoom: true,
           attributionControl: false,
           canvasContextAttributes: { antialias: true },
         });
         map = campusMap;
         mapRef.current = campusMap;
-        campusMap.addControl(new NavigationControl({ visualizePitch: true }), "top-right");
+        campusMap.keyboard.disableRotation();
+        campusMap.touchZoomRotate.disableRotation();
+        campusMap.setVerticalFieldOfView(overviewFieldOfView);
+        campusMap.addControl(new NavigationControl({ showCompass: false }), "top-right");
         resetCampusView(campusMap);
 
         campusMap.on("error", () => {
