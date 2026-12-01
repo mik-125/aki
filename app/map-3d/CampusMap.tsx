@@ -32,7 +32,7 @@ const unselectedClasses = "border-neutral-200 bg-white hover:bg-neutral-50";
 
 const style: Omit<StyleSpecification, "sources"> = {
   version: 8,
-  light: { anchor: "map", color: "#fff5e6", intensity: 0.40, position: [1.5, 220, 40] },
+  light: { anchor: "map", color: "#fffaf2", intensity: 0.52, position: [1.35, 315, 50] },
   layers: [
     { id: "ground", type: "background", paint: { "background-color": mapGround } },
     {
@@ -50,6 +50,7 @@ const style: Omit<StyleSpecification, "sources"> = {
       paint: {
         "fill-extrusion-color": wallColor,
         "fill-extrusion-height": wallHeight,
+        "fill-extrusion-vertical-gradient": true,
       },
     },
     {
@@ -57,7 +58,11 @@ const style: Omit<StyleSpecification, "sources"> = {
       type: "fill-extrusion",
       source: campusSource,
       filter: ["==", ["get", "building"], centralLibrary.id],
-      paint: { "fill-extrusion-color": wallColor, "fill-extrusion-height": wallHeight },
+      paint: {
+        "fill-extrusion-color": wallColor,
+        "fill-extrusion-height": wallHeight,
+        "fill-extrusion-vertical-gradient": true,
+      },
     },
     {
       id: roofLayer,
