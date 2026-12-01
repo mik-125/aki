@@ -1,5 +1,13 @@
-type StudySpace = {
+/** A small bookable room shows Free / In use; a large open area needs a real count. */
+export type SpaceKind = "room" | "area";
+
+export type StudySpace = {
+  /** Stable ID shared with the sensor bridge, the database and the frontend. Never rename. */
+  id: string;
   name: string;
+  kind: SpaceKind;
+  /** Seats, once confirmed with the library. `null` until then. */
+  capacity: number | null;
   description: string;
 };
 
@@ -27,20 +35,20 @@ export const centralLibrary = {
       id: "2F",
       mapPage: 1,
       spaces: [
-        { name: "Group Study Room 1", description: "Group study room with whiteboards." },
-        { name: "Group Study Room 2", description: "Group study room with whiteboards." },
-        { name: "Commons 1 (Creation)", description: "Collaborative study area with computers and the Learning Assistant desk." },
-        { name: "Commons 2 (Discussion)", description: "Collaborative study area with computers and movable whiteboards." },
-        { name: "Silent Reading Room 1", description: "Silent study room. Electronic devices are restricted by library policy." },
+        { id: "central-library/2F/group-study-room-1", name: "Group Study Room 1", kind: "room", capacity: null, description: "Group study room with whiteboards." },
+        { id: "central-library/2F/group-study-room-2", name: "Group Study Room 2", kind: "room", capacity: null, description: "Group study room with whiteboards." },
+        { id: "central-library/2F/commons-1", name: "Commons 1 (Creation)", kind: "area", capacity: null, description: "Collaborative study area with computers and the Learning Assistant desk." },
+        { id: "central-library/2F/commons-2", name: "Commons 2 (Discussion)", kind: "area", capacity: null, description: "Collaborative study area with computers and movable whiteboards." },
+        { id: "central-library/2F/silent-reading-room-1", name: "Silent Reading Room 1", kind: "area", capacity: null, description: "Silent study room. Electronic devices are restricted by library policy." },
       ],
     },
     {
       id: "3F",
       mapPage: 2,
       spaces: [
-        { name: "Commons 3 (Browsing)", description: "Collaborative study area with two desktop computers." },
-        { name: "Commons 4 (Work)", description: "Open collaborative study area." },
-        { name: "Silent Reading Room 2", description: "Silent study room. Electronic devices are restricted by library policy." },
+        { id: "central-library/3F/commons-3", name: "Commons 3 (Browsing)", kind: "area", capacity: null, description: "Collaborative study area with two desktop computers." },
+        { id: "central-library/3F/commons-4", name: "Commons 4 (Work)", kind: "area", capacity: null, description: "Open collaborative study area." },
+        { id: "central-library/3F/silent-reading-room-2", name: "Silent Reading Room 2", kind: "area", capacity: null, description: "Silent study room. Electronic devices are restricted by library policy." },
       ],
     },
   ] satisfies readonly LibraryFloor[],
