@@ -1,0 +1,21 @@
+{
+  "number": "8",
+  "name": "Building 8",
+  "facade": "glass",
+  "colors": {
+    "wall": "#e1e2d9",
+    "trim": "#f8f1de",
+    "roof": "#8c9b94",
+    "glass": "#83a5a0"
+  },
+  "storeys": 10,
+  "window": {
+    "spacing": 4.6,
+    "width": 2.45,
+    "height": 2.95
+  },
+  "roof": "parapet",
+  "landmark": "glass-podium",
+  "entranceBearing": -54,
+  "baseHeight": 0.52
+}

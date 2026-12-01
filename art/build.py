@@ -17,13 +17,18 @@ from plateau import read_footprints, read_lod2_surfaces
 
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scene", choices=["okuma", "core"], default="okuma")
     parser.add_argument("--citygml", type=Path, action="append", default=[])
-    parser.add_argument("--out", type=Path, default=ART / "output/okuma-style.png")
-    parser.add_argument("--width", type=int, default=1800)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--width", type=int)
     parser.add_argument("--samples", type=int, default=48)
     parser.add_argument("--save-blend", type=Path)
     extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     options = parser.parse_args(extra)
+    if options.out is None:
+        options.out = ART / "output" / ("core-campus.png" if options.scene == "core" else "okuma-style.png")
+    if options.width is None:
+        options.width = 2600 if options.scene == "core" else 1800
     if options.width < 240 or options.samples < 1:
         parser.error("width must be at least 240 and samples must be positive")
     return options
@@ -442,36 +447,53 @@ def create_scene(recipe, lod2):
         else:
             slab("Measured-height footprint fallback", ring, 0, measured_height, materials["annex"])
     landscape(materials)
+    setup_render_scene((-1, -10, 6.5), 109, Vector((75, -116, 109)).length,
+                       {recipe["number"]: recipe["pinAnchor"]}, len(lod2), len(footprints) - len(lod2))
+
+
+def setup_render_scene(target, ortho_scale, distance, pins, lod2_count, footprint_count,
+                       camera_direction=(75, -116, 109)):
     scene = bpy.context.scene
+    target = Vector(target)
     scene.world = bpy.data.worlds.new("Warm overcast fill")
     scene.world.use_nodes = True
     bg = scene.world.node_tree.nodes.get("Background")
     bg.inputs["Color"].default_value = (0.79, 0.84, 0.93, 1)
     bg.inputs["Strength"].default_value = 0.41
-    key = light("Broad upper-left sun", "SUN", (-36, -47, 112), (-2, -5, 0), 2.65, math.radians(14))
+    origin = target + Vector((1, 10, -target.z))
+    key = light("Broad upper-left sun", "SUN", origin + Vector((-36, -47, 112)),
+                origin + Vector((-2, -5, 0)), 2.65, math.radians(14))
     key.data.color = (1.0, 0.91, 0.79)
-    light("Soft front fill", "AREA", (24, -30, 48), (0, -12, 0), 2300, 43)
+    fill = max(1.0, ortho_scale / 109 * 0.62)
+    light("Soft front fill", "AREA", origin + Vector((24, -30, 48)) * fill,
+          origin + Vector((0, -12, 0)), 2300 * fill**2, 43 * fill)
     camera_data = bpy.data.cameras.new("Fixed orthographic map camera")
     camera_data.type = "ORTHO"
-    camera_data.ortho_scale = 109
+    camera_data.ortho_scale = ortho_scale
+    camera_data.clip_end = distance + ortho_scale * 2
     camera = bpy.data.objects.new("Orthographic map camera", camera_data)
     bpy.context.collection.objects.link(camera)
-    target = Vector((-1, -10, 6.5))
-    camera.location = target + Vector((75, -116, 109))
+    camera.location = target + Vector(camera_direction).normalized() * distance
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = camera
-    pin = bpy.data.objects.new(f"PIN:{recipe['number']}", None)
-    pin.location = recipe["pinAnchor"]
-    bpy.context.collection.objects.link(pin)
+    for number, point in pins.items():
+        pin = bpy.data.objects.new(f"PIN:{number}", None)
+        pin.location = point
+        bpy.context.collection.objects.link(pin)
     scene["plateau_credit"] = "Project PLATEAU / MLIT — Shinjuku 3D City Model, 2025 (CC BY 4.0)"
-    scene["plateau_lod2_count"] = len(lod2)
-    scene["plateau_footprint_count"] = len(footprints) - len(lod2)
+    scene["plateau_lod2_count"] = lod2_count
+    scene["plateau_footprint_count"] = footprint_count
 
 
 if __name__ == "__main__":
     options = arguments()
     recipe = json.loads((ART / "buildings/21.json").read_text())
-    lod2 = {}
-    for citygml_path in options.citygml:
-        lod2.update(read_lod2_surfaces(citygml_path, recipe))
-    create_scene(recipe, lod2)
+    if options.scene == "core":
+        from core import create_core_scene
+
+        create_core_scene(recipe, options.citygml)
+    else:
+        lod2 = {}
+        for citygml_path in options.citygml:
+            lod2.update(read_lod2_surfaces(citygml_path, recipe))
+        create_scene(recipe, lod2)

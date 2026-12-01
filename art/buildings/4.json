@@ -1,0 +1,21 @@
+{
+  "number": "4",
+  "name": "Building 4 · Haruki Murakami Library",
+  "facade": "stone",
+  "colors": {
+    "wall": "#ece4d1",
+    "trim": "#f4eee1",
+    "roof": "#afa79a",
+    "glass": "#5b6766"
+  },
+  "storeys": 4,
+  "window": {
+    "spacing": 3.1,
+    "width": 1.25,
+    "height": 2.3
+  },
+  "roof": "flat",
+  "landmark": "timber-entry",
+  "entranceBearing": -54,
+  "baseHeight": 0.52
+}

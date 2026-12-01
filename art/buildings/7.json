@@ -1,0 +1,21 @@
+{
+  "number": "7",
+  "name": "Building 7",
+  "facade": "stone",
+  "colors": {
+    "wall": "#e8ddc7",
+    "trim": "#faf0de",
+    "roof": "#a69d87",
+    "glass": "#536866"
+  },
+  "storeys": 5,
+  "window": {
+    "spacing": 4.25,
+    "width": 2.1,
+    "height": 2.35
+  },
+  "roof": "parapet",
+  "landmark": "none",
+  "entranceBearing": 36,
+  "baseHeight": 0.52
+}

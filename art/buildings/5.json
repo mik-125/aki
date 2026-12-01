@@ -1,0 +1,21 @@
+{
+  "number": "5",
+  "name": "Building 5 · Theatre Museum",
+  "facade": "timber",
+  "colors": {
+    "wall": "#eee0c4",
+    "trim": "#a77c61",
+    "roof": "#a76457",
+    "glass": "#4e4943"
+  },
+  "storeys": 3,
+  "window": {
+    "spacing": 3.45,
+    "width": 1.5,
+    "height": 2.35
+  },
+  "roof": "hip",
+  "landmark": "theatre",
+  "entranceBearing": 36,
+  "baseHeight": 1.05
+}
