@@ -1,0 +1,21 @@
+{
+  "number": "3",
+  "name": "Building 3 · Political Science and Economics",
+  "facade": "glass",
+  "colors": {
+    "wall": "#c5d3cb",
+    "trim": "#ece5d6",
+    "roof": "#81958e",
+    "glass": "#7ba6a5"
+  },
+  "storeys": 14,
+  "window": {
+    "spacing": 4.7,
+    "width": 2.65,
+    "height": 3.25
+  },
+  "roof": "parapet",
+  "landmark": "glass-podium",
+  "entranceBearing": 36,
+  "baseHeight": 0.52
+}

@@ -1,0 +1,21 @@
+{
+  "number": "18",
+  "name": "Building 18 · Central Library",
+  "facade": "brick",
+  "colors": {
+    "wall": "#b89485",
+    "trim": "#f3e3c7",
+    "roof": "#976f66",
+    "glass": "#5d7776"
+  },
+  "storeys": 6,
+  "window": {
+    "spacing": 4.15,
+    "width": 2.05,
+    "height": 2.8
+  },
+  "roof": "parapet",
+  "landmark": "library",
+  "entranceBearing": -54,
+  "baseHeight": 1.05
+}

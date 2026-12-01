@@ -1,0 +1,21 @@
+{
+  "number": "2",
+  "name": "Building 2 · Aizu Museum",
+  "facade": "brick",
+  "colors": {
+    "wall": "#ded0b5",
+    "trim": "#fbefda",
+    "roof": "#a79786",
+    "glass": "#4c5556"
+  },
+  "storeys": 3,
+  "window": {
+    "spacing": 4.45,
+    "width": 1.68,
+    "height": 2.6
+  },
+  "roof": "hip",
+  "landmark": "aizu",
+  "entranceBearing": 36,
+  "baseHeight": 1.05
+}

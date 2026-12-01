@@ -1,0 +1,21 @@
+{
+  "number": "6",
+  "name": "Building 6",
+  "facade": "concrete",
+  "colors": {
+    "wall": "#ebe5d9",
+    "trim": "#faf3e6",
+    "roof": "#9d9e94",
+    "glass": "#596e71"
+  },
+  "storeys": 5,
+  "window": {
+    "spacing": 4.4,
+    "width": 2.35,
+    "height": 2.2
+  },
+  "roof": "parapet",
+  "landmark": "none",
+  "entranceBearing": 36,
+  "baseHeight": 0.52
+}

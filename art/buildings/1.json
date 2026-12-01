@@ -1,0 +1,21 @@
+{
+  "number": "1",
+  "name": "Building 1 · History Museum",
+  "facade": "brick",
+  "colors": {
+    "wall": "#d1b79c",
+    "trim": "#f3e8d0",
+    "roof": "#a28c7d",
+    "glass": "#4e5758"
+  },
+  "storeys": 4,
+  "window": {
+    "spacing": 4.35,
+    "width": 1.65,
+    "height": 2.35
+  },
+  "roof": "parapet",
+  "landmark": "historic",
+  "entranceBearing": 126,
+  "baseHeight": 1.05
+}
