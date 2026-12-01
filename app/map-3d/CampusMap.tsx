@@ -51,6 +51,13 @@ const style: Omit<StyleSpecification, "sources"> = {
       paint: { "fill-color": "#ffffff", "fill-outline-color": "#dedbd7" },
     },
     {
+      id: "building-shadows",
+      type: "fill",
+      source: campusSource,
+      filter: ["==", ["get", "kind"], "shadow"],
+      paint: { "fill-color": "#514940", "fill-opacity": 0.15 },
+    },
+    {
       id: buildingLayer,
       type: "fill-extrusion",
       source: campusSource,
@@ -155,7 +162,7 @@ export default function CampusMap() {
       try {
         const [{ Map, NavigationControl, Popup, setWorkerUrl }, response] = await Promise.all([
           import("maplibre-gl"),
-          fetch("/maps/waseda-campus.geojson?v=landmark-accents", {
+          fetch("/maps/waseda-campus.geojson?v=building-shadows", {
             signal: controller.signal,
             cache: "no-store",
           }),
