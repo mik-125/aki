@@ -10,28 +10,14 @@ const libraryLayer = "central-library";
 const roofLayer = "building-roofs";
 const initialBuildingScale = 0.08;
 const revealDuration = 800;
-const mapGround = "#e6e3df";
+const mapGround = "#f3ead8";
 const fullBuildingHeight: ExpressionSpecification = ["get", "height"];
 const wallHeight: ExpressionSpecification = ["max", 0, ["-", fullBuildingHeight, 0.65]];
-const wallColor: ExpressionSpecification = [
-  "match", ["get", "accent"],
-  "brick", "#d6a295",
-  "bronze", "#d0b894",
-  ["step", fullBuildingHeight, "#faf9f6", 28, "#edece9"],
-];
-const roofColor: ExpressionSpecification = [
-  "match", ["get", "accent"],
-  "brick", "#a66e63",
-  "bronze", "#a48b66",
-  ["step", fullBuildingHeight, "#dedcd8", 28, "#cbc9c6"],
-];
-const windowPatterns = ["stone-windows", "brick-windows", "bronze-windows"] as const;
-const wallPattern: ExpressionSpecification = [
-  "match", ["get", "accent"],
-  "brick", "brick-windows",
-  "bronze", "bronze-windows",
-  "stone-windows",
-];
+// Facade colours come from the GeoJSON (see scripts/generate-campus-decor.mjs).
+const wallColor: ExpressionSpecification = ["coalesce", ["get", "wall"], "#f3e6cf"];
+const roofColor: ExpressionSpecification = ["coalesce", ["get", "roof"], "#d9bf98"];
+const treeShade = (colours: [string, string, string]): ExpressionSpecification =>
+  ["match", ["get", "shade"], 0, colours[0], 1, colours[1], colours[2]];
 const overview = { bearing: 155, pitch: 57 };
 const overviewFieldOfView = 30;
 const selectionClasses = "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium";
@@ -115,7 +101,7 @@ function addBuildingPins(
     button.setAttribute("aria-controls", "campus-building-details");
 
     const label = document.createElement("span");
-    label.className = "relative grid h-7 min-w-7 place-items-center rounded-full border border-line bg-white px-1.5 text-xs leading-none font-bold whitespace-nowrap text-maroon-dark shadow-sm after:absolute after:-bottom-0.5 after:size-1.5 after:rotate-45 after:border-r after:border-b after:border-line after:bg-white";
+    label.className = "relative grid h-7 min-w-7 place-items-center rounded-full border-2 border-white bg-maroon px-1.5 text-xs leading-none font-bold whitespace-nowrap text-white shadow-md after:absolute after:-bottom-1 after:size-1.5 after:rotate-45 after:border-r-2 after:border-b-2 after:border-white after:bg-maroon";
     label.textContent = building.number;
     button.append(label);
     button.addEventListener("click", (event) => {
@@ -150,7 +136,7 @@ function addBuildingPins(
 
 const style: Omit<StyleSpecification, "sources"> = {
   version: 8,
-  light: { anchor: "map", color: "#fffaf2", intensity: 0.52, position: [1.35, 315, 50] },
+  light: { anchor: "map", color: "#fff0d9", intensity: 0.34, position: [1.35, 315, 50] },
   layers: [
     { id: "ground", type: "background", paint: { "background-color": mapGround } },
     {
@@ -158,14 +144,21 @@ const style: Omit<StyleSpecification, "sources"> = {
       type: "fill",
       source: campusSource,
       filter: ["==", ["get", "kind"], "road"],
-      paint: { "fill-color": "#ffffff", "fill-outline-color": "#dedbd7" },
+      paint: { "fill-color": "#fffdf8", "fill-outline-color": "#e8dcc6" },
+    },
+    {
+      id: "lawns",
+      type: "fill",
+      source: campusSource,
+      filter: ["==", ["get", "kind"], "lawn"],
+      paint: { "fill-color": "#a9d080", "fill-antialias": false },
     },
     {
       id: "building-shadows",
       type: "fill",
       source: campusSource,
       filter: ["==", ["get", "kind"], "shadow"],
-      paint: { "fill-color": "#514940", "fill-opacity": 0.15 },
+      paint: { "fill-color": "#7a5a3a", "fill-opacity": 0.12 },
     },
     {
       id: "campus-trees",
@@ -173,7 +166,11 @@ const style: Omit<StyleSpecification, "sources"> = {
       source: campusSource,
       filter: ["==", ["get", "kind"], "tree"],
       paint: {
-        "fill-extrusion-color": ["match", ["get", "part"], "trunk", "#816b54", "tip", "#80a664", "#619457"],
+        "fill-extrusion-color": ["match", ["get", "part"],
+          "trunk", "#8a6a4c",
+          "tip", treeShade(["#8dbb6a", "#9ccb78", "#7aab5e"]),
+          treeShade(["#5f9a52", "#74ab5f", "#4c8445"]),
+        ],
         "fill-extrusion-base": ["get", "base"],
         "fill-extrusion-height": ["get", "height"],
       },
@@ -347,7 +344,7 @@ export default function CampusMap() {
       try {
         const [{ Map, Marker, NavigationControl, Popup, setWorkerUrl }, response] = await Promise.all([
           import("maplibre-gl"),
-          fetch("/maps/waseda-campus.geojson?v=building-number-pins", {
+          fetch("/maps/waseda-campus.geojson?v=warm-recolour", {
             signal: controller.signal,
             cache: "no-store",
           }),
@@ -425,19 +422,6 @@ export default function CampusMap() {
           setMapStatus((current) => current === "unavailable" ? current : "ready");
           if (animateBuildings) stopReveal = revealBuildings(campusMap, reducedMotion);
 
-          void Promise.all(windowPatterns.map(async (id) => {
-            const { data: texture } = await campusMap.loadImage(`/maps/${id}.png`);
-            return { id, texture };
-          })).then((images) => {
-            if (disposed) return;
-            for (const { id, texture } of images) {
-              campusMap.addImage(id, texture, { pixelRatio: 2 });
-            }
-            campusMap.setPaintProperty(buildingLayer, "fill-extrusion-pattern", wallPattern);
-            campusMap.setPaintProperty(libraryLayer, "fill-extrusion-pattern", wallPattern);
-          }).catch(() => {
-            // The solid wall colors remain available when a texture cannot load.
-          });
         });
       } catch {
         if (!disposed) setMapStatus("unavailable");
