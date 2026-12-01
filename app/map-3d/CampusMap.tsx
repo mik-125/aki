@@ -46,6 +46,33 @@ type NumberedBuilding = {
   height: number;
   priority: number;
 };
+type MapSearchResult =
+  | { kind: "building"; building: NumberedBuilding }
+  | { kind: "room"; floorId: string; roomName: string };
+
+const librarySearchEntry: NumberedBuilding = {
+  number: centralLibrary.buildingNumber,
+  label: `Building ${centralLibrary.buildingNumber} · ${centralLibrary.name}`,
+  location: centralLibrary.location,
+  height: 0,
+  priority: 2,
+};
+
+function findMapResults(query: string, buildings: NumberedBuilding[]): MapSearchResult[] {
+  const term = query.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!term) return [];
+
+  const buildingNumber = term.replace(/^building /, "");
+  const matchingBuildings: MapSearchResult[] = buildings
+    .filter(({ label }) => label.toLowerCase().includes(term))
+    .sort((a, b) => Number(b.number === buildingNumber) - Number(a.number === buildingNumber))
+    .map((building) => ({ kind: "building", building }));
+  const matchingRooms: MapSearchResult[] = centralLibrary.floors.flatMap(({ id, spaces }) =>
+    spaces.filter(({ name }) => name.toLowerCase().includes(term))
+      .map(({ name }) => ({ kind: "room", floorId: id, roomName: name })),
+  );
+  return [...matchingBuildings, ...matchingRooms];
+}
 
 function getNumberedBuildings({ features }: CampusFeatureCollection) {
   const buildings = new Map<string, NumberedBuilding>();
@@ -226,8 +253,14 @@ function revealBuildings(map: CampusMapInstance, reducedMotion: MediaQueryList) 
 export default function CampusMap() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<CampusMapInstance | null>(null);
+  const detailsPanel = useRef<HTMLElement>(null);
   const detailsHeading = useRef<HTMLHeadingElement>(null);
+  const detailsTrigger = useRef<HTMLElement | null>(null);
+  const browseLibraryButton = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [buildings, setBuildings] = useState<NumberedBuilding[]>([librarySearchEntry]);
+  const [query, setQuery] = useState("");
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [selectedBuilding, setSelectedBuilding] = useState<NumberedBuilding | null>(null);
   const [floorId, setFloorId] = useState(centralLibrary.floors[0].id);
@@ -235,12 +268,25 @@ export default function CampusMap() {
   const floor = centralLibrary.floors.find((item) => item.id === floorId) ?? centralLibrary.floors[0];
   const room = floor.spaces.find((space) => space.name === roomName);
   const floorMapUrl = `${centralLibrary.floorMap}#page=${floor.mapPage}`;
+  const searchResults = findMapResults(query, buildings);
+  const hasDetails = libraryOpen || selectedBuilding !== null;
+
+  const focusDetails = useCallback(() => {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && focused !== document.body && !detailsPanel.current?.contains(focused)) {
+      detailsTrigger.current = focused;
+    }
+    requestAnimationFrame(() => {
+      detailsPanel.current?.scrollTo({ top: 0 });
+      detailsHeading.current?.focus({ preventScroll: true });
+    });
+  }, []);
 
   const openLibrary = useCallback(() => {
     setSelectedBuilding(null);
     setLibraryOpen(true);
-    requestAnimationFrame(() => detailsHeading.current?.focus());
-  }, []);
+    focusDetails();
+  }, [focusDetails]);
 
   const openBuilding = useCallback((building: NumberedBuilding) => {
     if (building.number === centralLibrary.buildingNumber) {
@@ -249,8 +295,40 @@ export default function CampusMap() {
     }
     setLibraryOpen(false);
     setSelectedBuilding(building);
-    requestAnimationFrame(() => detailsHeading.current?.focus());
-  }, [openLibrary]);
+    focusDetails();
+  }, [focusDetails, openLibrary]);
+
+  function closeDetails() {
+    setLibraryOpen(false);
+    setSelectedBuilding(null);
+    const trigger = detailsTrigger.current;
+    detailsTrigger.current = null;
+    requestAnimationFrame(() => {
+      if (trigger?.isConnected && !trigger.hidden) {
+        trigger.focus({ preventScroll: true });
+      } else {
+        browseLibraryButton.current?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function selectSearchResult(result: MapSearchResult) {
+    searchInput.current?.focus({ preventScroll: true });
+    setQuery("");
+    const building = result.kind === "building"
+      ? result.building
+      : buildings.find(({ number }) => number === centralLibrary.buildingNumber) ?? librarySearchEntry;
+    const map = mapRef.current;
+    map?.jumpTo({ center: building.location, zoom: Math.max(map.getZoom(), 16.5) });
+    if (map && window.matchMedia("(max-width: 63.999rem)").matches) {
+      map.panBy([0, 115], { duration: 0 });
+    }
+    if (result.kind === "room") {
+      setFloorId(result.floorId);
+      setRoomName(result.roomName);
+    }
+    openBuilding(building);
+  }
 
   useEffect(() => {
     const container = mapContainer.current;
@@ -281,6 +359,7 @@ export default function CampusMap() {
           throw new Error("Campus map data is invalid");
         }
         const buildings = getNumberedBuildings(data);
+        if (buildings.length) setBuildings(buildings);
 
         // Use the URL emitted by Next.js for the worker bundle.
         const worker = new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url);
@@ -378,9 +457,66 @@ export default function CampusMap() {
   }, [openBuilding, openLibrary]);
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="overflow-hidden rounded-2xl border border-neutral-200">
-        <div className="relative h-[min(52dvh,33rem)] min-h-80 sm:h-[min(62dvh,35rem)]" style={{ backgroundColor: mapGround }}>
+        <form
+          role="search"
+          className="relative z-10 border-b border-neutral-200 bg-white p-2 sm:p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (searchResults[0]) selectSearchResult(searchResults[0]);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && query) {
+              event.preventDefault();
+              setQuery("");
+              searchInput.current?.focus();
+            }
+          }}
+        >
+          <label htmlFor="campus-map-search" className="sr-only">Find a building or study space</label>
+          <div className="flex gap-2">
+            <input
+              ref={searchInput}
+              id="campus-map-search"
+              type="search"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Building # or room name"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-paper px-3 text-base text-ink placeholder:text-neutral-600 focus-visible:outline-2 focus-visible:outline-maroon"
+            />
+            <button type="submit" className="min-h-11 rounded-lg bg-maroon px-3 text-sm font-semibold text-white hover:bg-maroon-dark">
+              Search
+            </button>
+          </div>
+          {query.trim() && (
+            <div className="absolute inset-x-2 top-full max-h-56 overflow-y-auto rounded-b-xl border border-line bg-white shadow-md sm:inset-x-3">
+              {searchResults.length ? (
+                <ul aria-label="Campus search results" className="divide-y divide-line">
+                  {searchResults.map((result) => {
+                    const label = result.kind === "building" ? result.building.label : result.roomName;
+                    return (
+                      <li key={result.kind === "building" ? result.building.number : `${result.floorId}/${result.roomName}`}>
+                        <button
+                          type="button"
+                          onClick={() => selectSearchResult(result)}
+                          className="block min-h-11 w-full px-3 py-2 text-left text-sm text-ink hover:bg-paper focus-visible:bg-maroon-soft"
+                        >
+                          <span className="block font-semibold">{label}</span>
+                          {result.kind === "room" && <span className="block text-xs text-neutral-600">Central Library · {result.floorId}</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p role="status" className="px-3 py-3 text-sm text-neutral-600">No buildings or study spaces match.</p>
+              )}
+            </div>
+          )}
+        </form>
+        <div className="relative h-[min(calc(52dvh_-_3.75rem),29.25rem)] min-h-[17rem] sm:h-[min(calc(62dvh_-_4.25rem),30.75rem)]" style={{ backgroundColor: mapGround }}>
           <div
             ref={mapContainer}
             className="h-full w-full [&_.maplibregl-ctrl-group>button]:size-11!"
@@ -414,10 +550,29 @@ export default function CampusMap() {
         </div>
       </div>
 
-      <aside id="campus-building-details" aria-label="Building details" className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+      <aside
+        ref={detailsPanel}
+        id="campus-building-details"
+        aria-label="Building details"
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && hasDetails) closeDetails();
+        }}
+        className={`relative rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 ${hasDetails
+          ? "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:max-h-[60dvh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-b-none max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] max-lg:shadow-[0_-8px_24px_rgb(36_23_28_/_0.12)]"
+          : ""}`}
+      >
+        {hasDetails && (
+          <button
+            type="button"
+            onClick={closeDetails}
+            className="absolute top-2 right-3 min-h-11 rounded-lg px-3 text-sm font-semibold text-maroon-dark hover:bg-maroon-soft lg:hidden"
+          >
+            Close
+          </button>
+        )}
         {selectedBuilding ? (
           <>
-            <h2 ref={detailsHeading} tabIndex={-1} className="text-lg font-semibold">{selectedBuilding.label}</h2>
+            <h2 ref={detailsHeading} tabIndex={-1} className="text-lg font-semibold max-lg:mr-16">{selectedBuilding.label}</h2>
             <p className="mt-1 text-sm leading-relaxed text-neutral-600">Indoor browsing is currently available for Central Library.</p>
             <a href={campusMapUrl} className="inline-flex min-h-11 items-center text-sm font-medium text-maroon-dark underline underline-offset-2">
               Open Waseda campus guide
@@ -432,7 +587,7 @@ export default function CampusMap() {
             <p className="mt-1 text-sm leading-relaxed text-neutral-600">
               Indoor browsing is available for Central Library.
             </p>
-            <button type="button" onClick={openLibrary} className={`mt-4 w-full text-left ${selectionClasses} ${unselectedClasses}`}>
+            <button ref={browseLibraryButton} type="button" onClick={openLibrary} className={`mt-4 w-full text-left ${selectionClasses} ${unselectedClasses}`}>
               <span className="block font-semibold text-maroon-dark">{centralLibrary.name}</span>
               <span className="block text-xs text-neutral-600">Building {centralLibrary.buildingNumber}</span>
             </button>
@@ -440,7 +595,7 @@ export default function CampusMap() {
         ) : (
           <>
             <p className="text-xs font-medium text-neutral-600">Building {centralLibrary.buildingNumber}</p>
-            <h2 ref={detailsHeading} tabIndex={-1} className="mt-1 text-lg font-semibold">{centralLibrary.name}</h2>
+            <h2 ref={detailsHeading} tabIndex={-1} className="mt-1 text-lg font-semibold max-lg:mr-16">{centralLibrary.name}</h2>
             <fieldset className="mt-4">
               <legend className="text-sm font-semibold">Choose a floor</legend>
               <div className="mt-2 flex gap-2">
