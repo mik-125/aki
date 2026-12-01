@@ -25,6 +25,13 @@ const roofColor: ExpressionSpecification = [
   "bronze", "#a48b66",
   ["step", fullBuildingHeight, "#dedcd8", 28, "#cbc9c6"],
 ];
+const windowPatterns = ["stone-windows", "brick-windows", "bronze-windows"] as const;
+const wallPattern: ExpressionSpecification = [
+  "match", ["get", "accent"],
+  "brick", "brick-windows",
+  "bronze", "bronze-windows",
+  "stone-windows",
+];
 const overview = { bearing: 155, pitch: 57 };
 const overviewFieldOfView = 30;
 const selectionClasses = "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium";
@@ -222,6 +229,20 @@ export default function CampusMap() {
           });
           setMapStatus((current) => current === "unavailable" ? current : "ready");
           if (animateBuildings) stopReveal = revealBuildings(campusMap, reducedMotion);
+
+          void Promise.all(windowPatterns.map(async (id) => {
+            const { data: texture } = await campusMap.loadImage(`/maps/${id}.png`);
+            return { id, texture };
+          })).then((images) => {
+            if (disposed) return;
+            for (const { id, texture } of images) {
+              campusMap.addImage(id, texture, { pixelRatio: 2 });
+            }
+            campusMap.setPaintProperty(buildingLayer, "fill-extrusion-pattern", wallPattern);
+            campusMap.setPaintProperty(libraryLayer, "fill-extrusion-pattern", wallPattern);
+          }).catch(() => {
+            // The solid wall colors remain available when a texture cannot load.
+          });
         });
       } catch {
         if (!disposed) setMapStatus("unavailable");
