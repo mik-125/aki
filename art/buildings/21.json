@@ -1,0 +1,61 @@
+{
+  "number": "21",
+  "name": "Okuma Auditorium",
+  "origin": [139.72165, 35.7089],
+  "frontAxisDegrees": 249.7,
+  "primaryFootprint": "bldg_9e190b41-e249-4e6b-861f-67b7594f122a",
+  "featureIds": [
+    "bldg_9e190b41-e249-4e6b-861f-67b7594f122a",
+    "bldg_832856cb-8116-4a93-9065-21f67e54abe1"
+  ],
+  "materials": {
+    "brick": "#c59a73",
+    "annex": "#d9bea0",
+    "stone": "#eee1c8",
+    "stoneShade": "#cab89b",
+    "roof": "#9c7468",
+    "metal": "#8a7777",
+    "glass": "#3a4749",
+    "bronze": "#655043",
+    "clock": "#fcf0d4",
+    "ground": "#f6efdf",
+    "pavers": "#f9f4e7",
+    "lawn": "#a9bf82",
+    "lawnEdge": "#d6c9a8",
+    "trunk": "#8d6d4d",
+    "treeLight": "#94b272",
+    "treeMid": "#72965c",
+    "treeDark": "#537b55"
+  },
+  "main": {
+    "wallHeight": 17.9,
+    "foundationHeight": 0.85,
+    "roofType": "hip",
+    "roofBounds": [-15.35, -24.25, 14.3, 8.85],
+    "roofRise": 4.25,
+    "storeyHeights": [3.15, 8.5, 13.25],
+    "windowWidth": 1.15,
+    "windowHeight": 2.4,
+    "windowSpacing": 3.3,
+    "base": "stone plinth and front steps",
+    "entrance": {
+      "center": [-0.25, -25.1],
+      "width": 23.5,
+      "depth": 2.9,
+      "height": 15.0,
+      "bays": [-7.1, 0, 7.1],
+      "archWidth": 3.55,
+      "archHeight": 5.1
+    }
+  },
+  "annex": { "wallHeight": 12.4, "roofType": "parapet" },
+  "clockTower": {
+    "center": [-17.95, -25.35],
+    "width": 7.15,
+    "shaftHeight": 28.3,
+    "clockHeight": 27,
+    "belfryHeight": 34.5,
+    "crownHeight": 38
+  },
+  "pinAnchor": [-0.2, -12.2, 23.0]
+}
