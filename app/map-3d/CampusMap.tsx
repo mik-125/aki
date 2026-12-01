@@ -58,6 +58,17 @@ const style: Omit<StyleSpecification, "sources"> = {
       paint: { "fill-color": "#514940", "fill-opacity": 0.15 },
     },
     {
+      id: "campus-trees",
+      type: "fill-extrusion",
+      source: campusSource,
+      filter: ["==", ["get", "kind"], "tree"],
+      paint: {
+        "fill-extrusion-color": ["match", ["get", "part"], "trunk", "#816b54", "tip", "#80a664", "#619457"],
+        "fill-extrusion-base": ["get", "base"],
+        "fill-extrusion-height": ["get", "height"],
+      },
+    },
+    {
       id: buildingLayer,
       type: "fill-extrusion",
       source: campusSource,
@@ -162,7 +173,7 @@ export default function CampusMap() {
       try {
         const [{ Map, NavigationControl, Popup, setWorkerUrl }, response] = await Promise.all([
           import("maplibre-gl"),
-          fetch("/maps/waseda-campus.geojson?v=building-shadows", {
+          fetch("/maps/waseda-campus.geojson?v=campus-trees", {
             signal: controller.signal,
             cache: "no-store",
           }),
@@ -179,7 +190,7 @@ export default function CampusMap() {
         setWorkerUrl(new URL(worker.pathname, window.location.origin).href);
 
         const animateBuildings = !reducedMotion.matches;
-        const layers = animateBuildings ? style.layers.map((layer) => layer.type === "fill-extrusion" ? {
+        const layers = animateBuildings ? style.layers.map((layer) => layer.type === "fill-extrusion" && layer.id !== "campus-trees" ? {
           ...layer,
           paint: {
             ...layer.paint,
