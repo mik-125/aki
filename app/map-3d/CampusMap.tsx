@@ -10,18 +10,20 @@ const libraryLayer = "central-library";
 const roofLayer = "building-roofs";
 const initialBuildingScale = 0.08;
 const revealDuration = 800;
-const mapGround = "#dce8c9";
+const mapGround = "#e6e3df";
 const fullBuildingHeight: ExpressionSpecification = ["get", "height"];
 const wallHeight: ExpressionSpecification = ["max", 0, ["-", fullBuildingHeight, 0.65]];
-// Use an illustrated palette by height, with a separate roof color for each group.
 const wallColor: ExpressionSpecification = [
-  "step", fullBuildingHeight, "#ead3a6",
-  9, "#f2dfb4", 15, "#e3aa86", 23, "#ead1aa", 30, "#a5c9bc", 43, "#bcb6d4", 56, "#a1bdd8",
+  "match", ["get", "accent"],
+  "brick", "#d6a295",
+  "bronze", "#d0b894",
+  ["step", fullBuildingHeight, "#faf9f6", 28, "#edece9"],
 ];
 const roofColor: ExpressionSpecification = [
-  "case", ["has", "building"], "#9e485d",
-  ["step", fullBuildingHeight, "#ba8c6b",
-    9, "#d2ab70", 15, "#b67661", 23, "#c69b67", 30, "#719f91", 43, "#9387af", 56, "#6d90af"],
+  "match", ["get", "accent"],
+  "brick", "#a66e63",
+  "bronze", "#a48b66",
+  ["step", fullBuildingHeight, "#dedcd8", 28, "#cbc9c6"],
 ];
 const overview = { bearing: 180, pitch: 47 };
 const selectionClasses = "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium";
@@ -38,7 +40,7 @@ const style: Omit<StyleSpecification, "sources"> = {
       type: "fill",
       source: campusSource,
       filter: ["==", ["get", "kind"], "road"],
-      paint: { "fill-color": "#f6f0df", "fill-outline-color": "#d7d4bc" },
+      paint: { "fill-color": "#ffffff", "fill-outline-color": "#dedbd7" },
     },
     {
       id: buildingLayer,
@@ -55,7 +57,7 @@ const style: Omit<StyleSpecification, "sources"> = {
       type: "fill-extrusion",
       source: campusSource,
       filter: ["==", ["get", "building"], centralLibrary.id],
-      paint: { "fill-extrusion-color": "#d89098", "fill-extrusion-height": wallHeight },
+      paint: { "fill-extrusion-color": wallColor, "fill-extrusion-height": wallHeight },
     },
     {
       id: roofLayer,
@@ -139,7 +141,7 @@ export default function CampusMap() {
       try {
         const [{ Map, NavigationControl, Popup, setWorkerUrl }, response] = await Promise.all([
           import("maplibre-gl"),
-          fetch("/maps/waseda-campus.geojson?v=numbered-buildings", {
+          fetch("/maps/waseda-campus.geojson?v=landmark-accents", {
             signal: controller.signal,
             cache: "no-store",
           }),
