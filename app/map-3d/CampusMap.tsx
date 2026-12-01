@@ -1,6 +1,6 @@
 "use client";
 
-import type { ExpressionSpecification, GeoJSONSourceSpecification, Map as CampusMapInstance, Popup as CampusPopup, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSourceSpecification, Map as CampusMapInstance, Marker as CampusMarker, Popup as CampusPopup, StyleSpecification } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { campusBounds, campusCenter, campusMapUrl, centralLibrary, plateauDatasetUrl } from "./campus-data";
 
@@ -37,6 +37,89 @@ const overviewFieldOfView = 30;
 const selectionClasses = "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium";
 const selectedClasses = "border-maroon bg-maroon-soft text-maroon-dark";
 const unselectedClasses = "border-neutral-200 bg-white hover:bg-neutral-50";
+
+type CampusFeatureCollection = Extract<GeoJSONSourceSpecification["data"], { type: "FeatureCollection" }>;
+type NumberedBuilding = {
+  number: string;
+  label: string;
+  location: [number, number];
+  height: number;
+  priority: number;
+};
+
+function getNumberedBuildings({ features }: CampusFeatureCollection) {
+  const buildings = new Map<string, NumberedBuilding>();
+  for (const { properties, geometry } of features) {
+    if (properties?.kind !== "building" || typeof properties.number !== "string"
+      || typeof properties.label !== "string" || typeof properties.height !== "number"
+      || geometry.type !== "Polygon") continue;
+
+    const ring = geometry.coordinates[0]?.slice(0, -1);
+    if (!ring?.length) continue;
+    const existing = buildings.get(properties.number);
+    if (existing && existing.height >= properties.height) continue;
+
+    const center = ring.reduce(([x, y], [longitude, latitude]) => [x + longitude, y + latitude], [0, 0]);
+    const isLibrary = properties.building === centralLibrary.id;
+    buildings.set(properties.number, {
+      number: properties.number,
+      label: properties.label,
+      location: [center[0] / ring.length, center[1] / ring.length],
+      height: properties.height,
+      priority: isLibrary ? 2 : properties.accent ? 1 : 0,
+    });
+  }
+  return [...buildings.values()].sort((a, b) =>
+    b.priority - a.priority || a.number.localeCompare(b.number, "en", { numeric: true }),
+  );
+}
+
+function addBuildingPins(
+  map: CampusMapInstance,
+  Marker: typeof CampusMarker,
+  buildings: NumberedBuilding[],
+  onSelect: (building: NumberedBuilding) => void,
+) {
+  const pins = buildings.map((building) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-maroon";
+    button.setAttribute("aria-label", building.label);
+    button.setAttribute("aria-controls", "campus-building-details");
+
+    const label = document.createElement("span");
+    label.className = "relative grid h-7 min-w-7 place-items-center rounded-full border border-line bg-white px-1.5 text-xs leading-none font-bold whitespace-nowrap text-maroon-dark shadow-sm after:absolute after:-bottom-0.5 after:size-1.5 after:rotate-45 after:border-r after:border-b after:border-line after:bg-white";
+    label.textContent = building.number;
+    button.append(label);
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      onSelect(building);
+    });
+    const marker = new Marker({ element: button, offset: [0, -9] }).setLngLat(building.location).addTo(map);
+    return { button, building, marker };
+  });
+
+  function updateVisibility() {
+    const { clientWidth, clientHeight } = map.getCanvas();
+    const visible: { x: number; y: number }[] = [];
+    for (const { button, building } of pins) {
+      const { x, y } = map.project(building.location);
+      const inFrame = x >= 22 && x <= clientWidth - 22 && y >= 31 && y <= clientHeight - 13;
+      const overlaps = visible.some((point) => Math.abs(x - point.x) < 42 && Math.abs(y - point.y) < 42);
+      button.hidden = !inFrame || overlaps;
+      if (!button.hidden) visible.push({ x, y });
+    }
+  }
+
+  map.on("move", updateVisibility);
+  map.on("resize", updateVisibility);
+  updateVisibility();
+  return () => {
+    map.off("move", updateVisibility);
+    map.off("resize", updateVisibility);
+    pins.forEach(({ marker }) => marker.remove());
+  };
+}
 
 const style: Omit<StyleSpecification, "sources"> = {
   version: 8,
@@ -143,9 +226,10 @@ function revealBuildings(map: CampusMapInstance, reducedMotion: MediaQueryList) 
 export default function CampusMap() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<CampusMapInstance | null>(null);
-  const libraryHeading = useRef<HTMLHeadingElement>(null);
+  const detailsHeading = useRef<HTMLHeadingElement>(null);
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [selectedBuilding, setSelectedBuilding] = useState<NumberedBuilding | null>(null);
   const [floorId, setFloorId] = useState(centralLibrary.floors[0].id);
   const [roomName, setRoomName] = useState<string | null>(null);
   const floor = centralLibrary.floors.find((item) => item.id === floorId) ?? centralLibrary.floors[0];
@@ -153,9 +237,20 @@ export default function CampusMap() {
   const floorMapUrl = `${centralLibrary.floorMap}#page=${floor.mapPage}`;
 
   const openLibrary = useCallback(() => {
+    setSelectedBuilding(null);
     setLibraryOpen(true);
-    requestAnimationFrame(() => libraryHeading.current?.focus());
+    requestAnimationFrame(() => detailsHeading.current?.focus());
   }, []);
+
+  const openBuilding = useCallback((building: NumberedBuilding) => {
+    if (building.number === centralLibrary.buildingNumber) {
+      openLibrary();
+      return;
+    }
+    setLibraryOpen(false);
+    setSelectedBuilding(building);
+    requestAnimationFrame(() => detailsHeading.current?.focus());
+  }, [openLibrary]);
 
   useEffect(() => {
     const container = mapContainer.current;
@@ -167,13 +262,14 @@ export default function CampusMap() {
     let map: CampusMapInstance | undefined;
     let hoverPopup: CampusPopup | undefined;
     let stopReveal: (() => void) | undefined;
+    let removePins: (() => void) | undefined;
     let loaded = false;
 
     async function initializeMap(container: HTMLDivElement) {
       try {
-        const [{ Map, NavigationControl, Popup, setWorkerUrl }, response] = await Promise.all([
+        const [{ Map, Marker, NavigationControl, Popup, setWorkerUrl }, response] = await Promise.all([
           import("maplibre-gl"),
-          fetch("/maps/waseda-campus.geojson?v=campus-trees", {
+          fetch("/maps/waseda-campus.geojson?v=building-number-pins", {
             signal: controller.signal,
             cache: "no-store",
           }),
@@ -184,6 +280,7 @@ export default function CampusMap() {
         if (!data || typeof data !== "object" || data.type !== "FeatureCollection" || !data.features.length) {
           throw new Error("Campus map data is invalid");
         }
+        const buildings = getNumberedBuildings(data);
 
         // Use the URL emitted by Next.js for the worker bundle.
         const worker = new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url);
@@ -228,6 +325,7 @@ export default function CampusMap() {
         campusMap.once("load", () => {
           loaded = true;
           hoverPopup = new Popup({ closeButton: false, closeOnClick: false, offset: 12 });
+          removePins = addBuildingPins(campusMap, Marker, buildings, openBuilding);
           campusMap.on("click", libraryLayer, openLibrary);
           campusMap.on("mousemove", roofLayer, (event) => {
             const feature = event.features?.[0];
@@ -272,11 +370,12 @@ export default function CampusMap() {
       disposed = true;
       controller.abort();
       stopReveal?.();
+      removePins?.();
       hoverPopup?.remove();
       map?.remove();
       mapRef.current = null;
     };
-  }, [openLibrary]);
+  }, [openBuilding, openLibrary]);
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -315,8 +414,19 @@ export default function CampusMap() {
         </div>
       </div>
 
-      <aside aria-label="Study spaces" className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
-        {!libraryOpen ? (
+      <aside id="campus-building-details" aria-label="Building details" className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+        {selectedBuilding ? (
+          <>
+            <h2 ref={detailsHeading} tabIndex={-1} className="text-lg font-semibold">{selectedBuilding.label}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-600">Indoor browsing is currently available for Central Library.</p>
+            <a href={campusMapUrl} className="inline-flex min-h-11 items-center text-sm font-medium text-maroon-dark underline underline-offset-2">
+              Open Waseda campus guide
+            </a>
+            <button type="button" onClick={openLibrary} className={`mt-2 w-full text-left ${selectionClasses} ${unselectedClasses}`}>
+              Browse Central Library
+            </button>
+          </>
+        ) : !libraryOpen ? (
           <>
             <h2 className="text-lg font-semibold">Choose a building</h2>
             <p className="mt-1 text-sm leading-relaxed text-neutral-600">
@@ -330,7 +440,7 @@ export default function CampusMap() {
         ) : (
           <>
             <p className="text-xs font-medium text-neutral-600">Building {centralLibrary.buildingNumber}</p>
-            <h2 ref={libraryHeading} tabIndex={-1} className="mt-1 text-lg font-semibold">{centralLibrary.name}</h2>
+            <h2 ref={detailsHeading} tabIndex={-1} className="mt-1 text-lg font-semibold">{centralLibrary.name}</h2>
             <fieldset className="mt-4">
               <legend className="text-sm font-semibold">Choose a floor</legend>
               <div className="mt-2 flex gap-2">
