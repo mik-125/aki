@@ -1,0 +1,517 @@
+{
+  "campus": {
+    "name": "Waseda Campus",
+    "japanese": "早稲田キャンパス",
+    "attribution": "Project PLATEAU · MLIT, 2025",
+    "attributionUrl": "https://www.geospatial.jp/ckan/dataset/plateau-13104-shinjuku-ku-2025"
+  },
+  "image": {
+    "width": 3200,
+    "height": 2200
+  },
+  "categories": [
+    {
+      "id": "study",
+      "name": "Study spaces",
+      "icon": "desk"
+    },
+    {
+      "id": "library",
+      "name": "Libraries",
+      "icon": "book"
+    },
+    {
+      "id": "academic",
+      "name": "Academic",
+      "icon": "building"
+    },
+    {
+      "id": "landmark",
+      "name": "Landmarks",
+      "icon": "landmark"
+    }
+  ],
+  "places": [
+    {
+      "id": "building-1",
+      "number": "1",
+      "name": "Building 1",
+      "japanese": "1号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 1 on Waseda Campus.",
+      "x": 1289,
+      "y": 1246
+    },
+    {
+      "id": "building-2",
+      "number": "2",
+      "name": "Building 2",
+      "japanese": "2号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 2 on Waseda Campus.",
+      "x": 1219,
+      "y": 999
+    },
+    {
+      "id": "building-3",
+      "number": "3",
+      "name": "Building 3",
+      "japanese": "3号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 3 on Waseda Campus.",
+      "x": 1463,
+      "y": 1036
+    },
+    {
+      "id": "building-4",
+      "number": "4",
+      "name": "Haruki Murakami Library",
+      "japanese": "早稲田大学国際文学館",
+      "aliases": [
+        "村上春樹ライブラリー",
+        "むらかみはるき",
+        "こくさいぶんがくかん"
+      ],
+      "categories": [
+        "library"
+      ],
+      "description": "Waseda’s International House of Literature and Haruki Murakami Library.",
+      "x": 1654,
+      "y": 1288
+    },
+    {
+      "id": "building-5",
+      "number": "5",
+      "name": "Theatre Museum",
+      "japanese": "演劇博物館",
+      "aliases": [
+        "演博",
+        "えんぱく",
+        "えんげきはくぶつかん"
+      ],
+      "categories": [
+        "landmark"
+      ],
+      "description": "The Tsubouchi Memorial Theatre Museum, home to collections on theatre and performance.",
+      "x": 1819,
+      "y": 1306
+    },
+    {
+      "id": "building-6",
+      "number": "6",
+      "name": "Building 6",
+      "japanese": "6号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 6 on Waseda Campus.",
+      "x": 1923,
+      "y": 1254
+    },
+    {
+      "id": "building-7",
+      "number": "7",
+      "name": "Building 7",
+      "japanese": "7号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 7 on Waseda Campus.",
+      "x": 1619,
+      "y": 1050
+    },
+    {
+      "id": "building-8",
+      "number": "8",
+      "name": "Building 8",
+      "japanese": "8号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 8 on Waseda Campus.",
+      "x": 1389,
+      "y": 778
+    },
+    {
+      "id": "building-9",
+      "number": "9",
+      "name": "Building 9",
+      "japanese": "9号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 9 on Waseda Campus.",
+      "x": 1607,
+      "y": 705
+    },
+    {
+      "id": "building-10",
+      "number": "10",
+      "name": "Building 10",
+      "japanese": "10号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 10 on Waseda Campus.",
+      "x": 1804,
+      "y": 775
+    },
+    {
+      "id": "building-11",
+      "number": "11",
+      "name": "Building 11",
+      "japanese": "11号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 11 on Waseda Campus.",
+      "x": 1838,
+      "y": 847
+    },
+    {
+      "id": "building-12",
+      "number": "12",
+      "name": "Building 12",
+      "japanese": "12号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 12 on Waseda Campus.",
+      "x": 1895,
+      "y": 906
+    },
+    {
+      "id": "building-12-4",
+      "number": "12-4",
+      "name": "Building 12-4",
+      "japanese": "12-4号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 12-4 on Waseda Campus.",
+      "x": 1928,
+      "y": 914
+    },
+    {
+      "id": "building-14",
+      "number": "14",
+      "name": "Building 14",
+      "japanese": "14号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 14 on Waseda Campus.",
+      "x": 2089,
+      "y": 1065
+    },
+    {
+      "id": "building-15",
+      "number": "15",
+      "name": "Building 15",
+      "japanese": "15号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 15 on Waseda Campus.",
+      "x": 2253,
+      "y": 1242
+    },
+    {
+      "id": "building-16",
+      "number": "16",
+      "name": "Building 16",
+      "japanese": "16号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 16 on Waseda Campus.",
+      "x": 2328,
+      "y": 1055
+    },
+    {
+      "id": "building-17",
+      "number": "17",
+      "name": "Building 17",
+      "japanese": "17号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 17 on Waseda Campus.",
+      "x": 2425,
+      "y": 1056
+    },
+    {
+      "id": "building-18",
+      "number": "18",
+      "name": "Central Library",
+      "japanese": "中央図書館",
+      "aliases": [
+        "ちゅうおうとしょかん",
+        "としょかん",
+        "group study",
+        "commons"
+      ],
+      "categories": [
+        "library",
+        "study"
+      ],
+      "description": "Browse group study rooms, collaborative Commons areas and silent reading rooms by floor.",
+      "studySpaces": [
+        {
+          "name": "Group Study Room 1",
+          "description": "Group study room with whiteboards.",
+          "floor": "2F"
+        },
+        {
+          "name": "Group Study Room 2",
+          "description": "Group study room with whiteboards.",
+          "floor": "2F"
+        },
+        {
+          "name": "Commons 1 (Creation)",
+          "description": "Collaborative study area with computers and the Learning Assistant desk.",
+          "floor": "2F"
+        },
+        {
+          "name": "Commons 2 (Discussion)",
+          "description": "Collaborative study area with computers and movable whiteboards.",
+          "floor": "2F"
+        },
+        {
+          "name": "Silent Reading Room 1",
+          "description": "Silent study room. Electronic devices are restricted by library policy.",
+          "floor": "2F"
+        },
+        {
+          "name": "Commons 3 (Browsing)",
+          "description": "Collaborative study area with two desktop computers.",
+          "floor": "3F"
+        },
+        {
+          "name": "Commons 4 (Work)",
+          "description": "Open collaborative study area.",
+          "floor": "3F"
+        },
+        {
+          "name": "Silent Reading Room 2",
+          "description": "Silent study room. Electronic devices are restricted by library policy.",
+          "floor": "3F"
+        }
+      ],
+      "x": 2513,
+      "y": 1416
+    },
+    {
+      "id": "building-19",
+      "number": "19",
+      "name": "Building 19",
+      "japanese": "19号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 19 on Waseda Campus.",
+      "x": 2809,
+      "y": 1240
+    },
+    {
+      "id": "building-20",
+      "number": "20",
+      "name": "Okuma Kaikan",
+      "japanese": "大隈会館",
+      "aliases": [
+        "おおくまかいかん"
+      ],
+      "categories": [
+        "landmark"
+      ],
+      "description": "A Waseda campus landmark near Okuma Garden.",
+      "x": 1083,
+      "y": 1572
+    },
+    {
+      "id": "building-21",
+      "number": "21",
+      "name": "Okuma Auditorium",
+      "japanese": "大隈記念講堂",
+      "aliases": [
+        "おおくまこうどう",
+        "おおくまきねんこうどう",
+        "clock tower"
+      ],
+      "categories": [
+        "landmark"
+      ],
+      "description": "Waseda’s landmark auditorium and clock tower, beside Okuma Garden.",
+      "x": 952,
+      "y": 1166
+    },
+    {
+      "id": "building-22",
+      "number": "22",
+      "name": "Building 22",
+      "japanese": "22号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 22 on Waseda Campus.",
+      "x": 1978,
+      "y": 1361
+    },
+    {
+      "id": "building-23",
+      "number": "23",
+      "name": "Building 23",
+      "japanese": "23号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 23 on Waseda Campus.",
+      "x": 737,
+      "y": 1229
+    },
+    {
+      "id": "building-24",
+      "number": "24",
+      "name": "Building 24",
+      "japanese": "24号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 24 on Waseda Campus.",
+      "x": 550,
+      "y": 1442
+    },
+    {
+      "id": "building-25",
+      "number": "25",
+      "name": "Building 25",
+      "japanese": "25号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 25 on Waseda Campus.",
+      "x": 673,
+      "y": 1370
+    },
+    {
+      "id": "building-25-2",
+      "number": "25-2",
+      "name": "Building 25-2",
+      "japanese": "25-2号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 25-2 on Waseda Campus.",
+      "x": 533,
+      "y": 1323
+    },
+    {
+      "id": "building-26",
+      "number": "26",
+      "name": "Building 26",
+      "japanese": "26号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 26 on Waseda Campus.",
+      "x": 837,
+      "y": 959
+    },
+    {
+      "id": "building-27",
+      "number": "27",
+      "name": "Building 27",
+      "japanese": "27号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 27 on Waseda Campus.",
+      "x": 955,
+      "y": 963
+    },
+    {
+      "id": "building-99",
+      "number": "99",
+      "name": "Building 99",
+      "japanese": "99号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 99 on Waseda Campus.",
+      "x": 826,
+      "y": 993
+    },
+    {
+      "id": "building-120",
+      "number": "120",
+      "name": "Building 120",
+      "japanese": "120号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 120 on Waseda Campus.",
+      "x": 607,
+      "y": 948
+    },
+    {
+      "id": "building-120-5",
+      "number": "120-5",
+      "name": "Building 120-5",
+      "japanese": "120-5号館",
+      "aliases": [],
+      "categories": [
+        "academic"
+      ],
+      "description": "Building 120-5 on Waseda Campus.",
+      "x": 381,
+      "y": 847
+    },
+    {
+      "id": "building-121",
+      "number": "121",
+      "name": "Research Innovation Center",
+      "japanese": "研究イノベーションセンター",
+      "aliases": [
+        "けんきゅういのべーしょんせんたー"
+      ],
+      "categories": [
+        "academic"
+      ],
+      "description": "The Research Innovation Center on Waseda Campus.",
+      "x": 556,
+      "y": 845
+    }
+  ],
+  "events": []
+}
