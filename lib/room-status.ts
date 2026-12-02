@@ -1,58 +1,91 @@
 import type { SpaceKind } from "../app/map-3d/campus-data";
 
-/** Matches `GET /api/rooms` in docs/ARCHITECTURE.md. */
+/** Sensor presence, matching `GET /api/rooms` in docs/ARCHITECTURE.md. */
 export type RoomStatusValue = "empty" | "occupied" | "unknown";
+
+/** The five occupancy levels the app shows, from least to most crowded. */
+export const occupancyLevels = ["empty", "quiet", "moderate", "busy", "full"] as const;
+export type OccupancyLevel = (typeof occupancyLevels)[number];
+
+export const levelLabels: Record<OccupancyLevel, string> = {
+  empty: "Empty",
+  quiet: "Quiet",
+  moderate: "Moderate",
+  busy: "Busy",
+  full: "Full",
+};
 
 export type RoomStatus = {
   roomId: string;
   status: RoomStatusValue;
   count: number | null;
   capacity: number | null;
+  /** Latest level from students' crowd reports; `null` when nobody has reported recently. */
+  level: OccupancyLevel | null;
   updatedAt: string;
 };
 
-/** After this long without an update, a room's data counts as missing. */
+/** After this long without a sensor update, a room's data counts as missing. */
 export const staleAfterMs = 2 * 60 * 1000;
 
-/**
- * The status to show right now. Missing or stale data is always `unknown`,
- * because showing a room as free when it isn't is the worst mistake the app can make.
- */
-export function currentStatus(status: RoomStatus | undefined, now: number): RoomStatusValue {
-  if (!status) return "unknown";
-  const updated = Date.parse(status.updatedAt);
-  if (Number.isNaN(updated) || now - updated > staleAfterMs) return "unknown";
-  return status.status;
+/** Crowd reports age more slowly than sensor heartbeats. */
+export const crowdReportStaleAfterMs = 30 * 60 * 1000;
+
+/** `null` = No data. */
+export type StatusDisplay = { level: OccupancyLevel | null; label: string };
+
+const noData: StatusDisplay = { level: null, label: "No data" };
+const show = (level: OccupancyLevel): StatusDisplay => ({ level, label: levelLabels[level] });
+
+/** Count as a share of seats, in 20% bands (same bands as the door-counter design). */
+export function levelFromShare(count: number, capacity: number): OccupancyLevel {
+  const share = count / capacity;
+  if (share < 0.2) return "empty";
+  if (share < 0.4) return "quiet";
+  if (share < 0.6) return "moderate";
+  if (share < 0.8) return "busy";
+  return "full";
 }
 
-export type StatusDisplay = {
-  label: string;
-  tone: "free" | "busy" | "none";
-};
-
 /**
- * Small rooms show Free / In use. Large areas almost always have someone in them,
- * so presence alone says nothing: they show a fill level only once a real count exists.
+ * The level to show for a space right now. Missing or stale data is always "No data":
+ * showing a space as Empty when it isn't is the worst mistake the app can make.
+ * Small rooms only know presence, so they show Empty or Full (in use).
+ * Large areas show a real count when one exists, else the latest crowd report.
  */
-export function statusDisplay(kind: SpaceKind, value: RoomStatusValue, status?: RoomStatus): StatusDisplay {
-  if (value === "unknown") return { label: "No data", tone: "none" };
-  if (kind === "room") return value === "empty" ? { label: "Free", tone: "free" } : { label: "In use", tone: "busy" };
-  if (value === "empty") return { label: "Empty", tone: "free" };
-  if (status?.count != null && status.capacity) {
-    const percent = Math.min(100, Math.round((status.count / status.capacity) * 100));
-    return { label: `${percent}% full`, tone: percent >= 80 ? "busy" : "free" };
+export function statusDisplay(kind: SpaceKind, status: RoomStatus | undefined, now: number): StatusDisplay {
+  if (!status) return noData;
+  const age = now - Date.parse(status.updatedAt);
+  if (Number.isNaN(age)) return noData;
+
+  if (kind === "room") {
+    if (age > staleAfterMs || status.status === "unknown") return noData;
+    return show(status.status === "empty" ? "empty" : "full");
   }
-  return { label: "No count yet", tone: "none" };
+  if (status.count != null && status.capacity && age <= staleAfterMs) {
+    return show(levelFromShare(status.count, status.capacity));
+  }
+  if (status.level && age <= crowdReportStaleAfterMs) return show(status.level);
+  return noData;
 }
 
+const sampleSlotMs = 5 * 60 * 1000;
+const roomCycle: RoomStatusValue[] = ["empty", "occupied", "occupied", "empty", "unknown"];
+const areaCycle: (OccupancyLevel | null)[] = ["quiet", "moderate", "busy", "full", "busy", "empty", null];
+
 /**
- * Sample data until `GET /api/rooms` exists. The UI labels it as sample data.
- * Replace the caller with a fetch; the shape stays the same.
+ * Sample data for the demo until `GET /api/rooms` and crowd reports exist.
+ * It changes every 5 minutes so the map looks alive; the UI always labels it as sample data.
+ * Replace the caller with a fetch: the shape stays the same.
  */
-export function sampleRoomStatuses(now: number): RoomStatus[] {
+export function sampleRoomStatuses(spaces: readonly { id: string; kind: SpaceKind }[], now: number): RoomStatus[] {
+  const slot = Math.floor(now / sampleSlotMs);
+  // Stamped "now", like a live heartbeat, so sample rooms never look stale.
   const updatedAt = new Date(now).toISOString();
-  return [
-    { roomId: "central-library/2F/group-study-room-1", status: "empty", count: null, capacity: null, updatedAt },
-    { roomId: "central-library/2F/group-study-room-2", status: "occupied", count: null, capacity: null, updatedAt },
-  ];
+  return spaces.map(({ id, kind }, index) => {
+    const step = slot + index * 3;
+    return kind === "room"
+      ? { roomId: id, status: roomCycle[step % roomCycle.length], count: null, capacity: null, level: null, updatedAt }
+      : { roomId: id, status: "occupied", count: null, capacity: null, level: areaCycle[step % areaCycle.length], updatedAt };
+  });
 }

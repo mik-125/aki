@@ -47,7 +47,9 @@ npx tsc         # type-check only (tsconfig sets noEmit)
 **Files:**
 - **`page.tsx`** is a server component. It imports MapLibre's CSS and renders `CampusMap.tsx`.
 - **`CampusMap.tsx`** is a client component. It loads `maplibre-gl` with a dynamic import and points MapLibre's worker at the bundled `maplibre-gl-worker.mjs` via `setWorkerUrl`. It fetches `public/maps/waseda-campus.geojson` at runtime with a `?v=` query, so change that value when the GeoJSON changes.
-- **`campus-data.ts`** holds the indoor data. Only Central Library is modelled: its floors and study spaces, each with a name and description but no IDs yet. Every space shows "Availability unknown".
+- **`campus-data.ts`** holds the indoor data: Central Library and Building 7, each with floors and study spaces. Every space has a stable `id` (`<building>/<floor>/<slug>`, never rename it), a `kind` (`room` = small, presence only; `area` = large, needs a crowd level) and a `capacity` (`null` until confirmed).
+- **`StudySpacePanel.tsx`** is the building list, schematic floor plan and space list. It doesn't depend on MapLibre, so it can move to another map viewer unchanged.
+- **`lib/room-status.ts`** turns a room status into one of the five occupancy levels: **Empty, Quiet, Moderate, Busy, Full**, or **No data**. These five names are fixed. Status currently comes from `sampleRoomStatuses` (labelled as sample data in the UI) until `GET /api/rooms` exists.
 
 **The map style is defined inline.** There's no basemap or tile server; everything comes from the one GeoJSON file. Layers filter on these feature properties, so keep the GeoJSON and the layer definitions in sync:
 

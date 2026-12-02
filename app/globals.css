@@ -8,6 +8,20 @@
   --color-ink: #23181c;
   --color-muted: #68595d;
   --color-line: #e8deda;
+
+  /* Occupancy levels: Empty, Quiet, Moderate, Busy, Full, plus No data. Always shown with the word too. */
+  --color-status-empty: #2f7d4f;
+  --color-status-empty-soft: #e1f2e5;
+  --color-status-quiet: #5b8a2b;
+  --color-status-quiet-soft: #eef5df;
+  --color-status-moderate: #8a6d00;
+  --color-status-moderate-soft: #fbf3d2;
+  --color-status-busy: #b05a00;
+  --color-status-busy-soft: #fde9d6;
+  --color-status-full: #a8243a;
+  --color-status-full-soft: #f8e3e6;
+  --color-status-none: #6f6669;
+  --color-status-none-soft: #efeceb;
 }
 
 @layer base {

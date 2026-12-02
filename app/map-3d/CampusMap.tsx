@@ -2,7 +2,8 @@
 
 import type { ExpressionSpecification, GeoJSONSourceSpecification, Map as CampusMapInstance, Popup as CampusPopup, StyleSpecification } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { campusBounds, campusCenter, campusMapUrl, centralLibrary, plateauDatasetUrl } from "./campus-data";
+import { campusBounds, campusCenter, campusMapUrl, centralLibrary, plateauDatasetUrl, studyBuildings } from "./campus-data";
+import StudySpacePanel from "./StudySpacePanel";
 
 const campusSource = "waseda-campus";
 const buildingLayer = "buildings";
@@ -24,9 +25,6 @@ const roofColor: ExpressionSpecification = [
     9, "#d2ab70", 15, "#b67661", 23, "#c69b67", 30, "#719f91", 43, "#9387af", 56, "#6d90af"],
 ];
 const overview = { bearing: 180, pitch: 47 };
-const selectionClasses = "min-h-11 rounded-lg border px-3 py-2 text-sm font-medium";
-const selectedClasses = "border-maroon bg-maroon-soft text-maroon-dark";
-const unselectedClasses = "border-neutral-200 bg-white hover:bg-neutral-50";
 
 const style: Omit<StyleSpecification, "sources"> = {
   version: 8,
@@ -111,17 +109,13 @@ export default function CampusMap() {
   const mapRef = useRef<CampusMapInstance | null>(null);
   const libraryHeading = useRef<HTMLHeadingElement>(null);
   const [mapStatus, setMapStatus] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  const [floorId, setFloorId] = useState(centralLibrary.floors[0].id);
-  const [roomName, setRoomName] = useState<string | null>(null);
-  const floor = centralLibrary.floors.find((item) => item.id === floorId) ?? centralLibrary.floors[0];
-  const room = floor.spaces.find((space) => space.name === roomName);
-  const floorMapUrl = `${centralLibrary.floorMap}#page=${floor.mapPage}`;
+  const [openBuildingId, setOpenBuildingId] = useState<string | null>(null);
 
-  const openLibrary = useCallback(() => {
-    setLibraryOpen(true);
+  const openBuilding = useCallback((id: string) => {
+    setOpenBuildingId(id);
     requestAnimationFrame(() => libraryHeading.current?.focus());
   }, []);
+  const openLibrary = useCallback(() => openBuilding(centralLibrary.id), [openBuilding]);
 
   useEffect(() => {
     const container = mapContainer.current;
@@ -191,6 +185,12 @@ export default function CampusMap() {
           loaded = true;
           hoverPopup = new Popup({ closeButton: false, closeOnClick: false, offset: 12 });
           campusMap.on("click", libraryLayer, openLibrary);
+          // Other buildings with study-space data open their panel too (matched by footprint label).
+          campusMap.on("click", roofLayer, (event) => {
+            const label = event.features?.[0]?.properties?.label;
+            const match = studyBuildings.find(({ mapLabel }) => mapLabel === label);
+            if (match && match.id !== centralLibrary.id) openBuilding(match.id);
+          });
           campusMap.on("mousemove", roofLayer, (event) => {
             const feature = event.features?.[0];
             if (!feature || !hoverPopup) return;
@@ -224,7 +224,7 @@ export default function CampusMap() {
       map?.remove();
       mapRef.current = null;
     };
-  }, [openLibrary]);
+  }, [openBuilding, openLibrary]);
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
@@ -264,77 +264,12 @@ export default function CampusMap() {
       </div>
 
       <aside aria-label="Study spaces" className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
-        {!libraryOpen ? (
-          <>
-            <h2 className="text-lg font-semibold">Choose a building</h2>
-            <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-              Indoor browsing is available for Central Library.
-            </p>
-            <button type="button" onClick={openLibrary} className={`mt-4 w-full text-left ${selectionClasses} ${unselectedClasses}`}>
-              <span className="block font-semibold text-maroon-dark">{centralLibrary.name}</span>
-              <span className="block text-xs text-neutral-600">Building {centralLibrary.buildingNumber}</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-xs font-medium text-neutral-600">Building {centralLibrary.buildingNumber}</p>
-            <h2 ref={libraryHeading} tabIndex={-1} className="mt-1 text-lg font-semibold">{centralLibrary.name}</h2>
-            <fieldset className="mt-4">
-              <legend className="text-sm font-semibold">Choose a floor</legend>
-              <div className="mt-2 flex gap-2">
-                {centralLibrary.floors.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={item.id === floor.id}
-                    onClick={() => {
-                      if (item.id !== floor.id) {
-                        setFloorId(item.id);
-                        setRoomName(null);
-                      }
-                    }}
-                    className={`min-w-14 ${selectionClasses} ${item.id === floor.id ? selectedClasses : unselectedClasses}`}
-                  >
-                    {item.id}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <a
-              href={floorMapUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-maroon-dark underline underline-offset-2"
-            >
-              Open official {floor.id} floor map (PDF)
-            </a>
-
-            <h3 className="mt-2 text-sm font-semibold">{floor.id} study spaces</h3>
-            <ul className="mt-2 space-y-2">
-              {floor.spaces.map((space) => (
-                <li key={space.name}>
-                  <button
-                    type="button"
-                    aria-expanded={room?.name === space.name}
-                    onClick={() => setRoomName(room?.name === space.name ? null : space.name)}
-                    className={`w-full text-left ${selectionClasses} ${room?.name === space.name ? selectedClasses : unselectedClasses}`}
-                  >
-                    {space.name}
-                  </button>
-                  {room?.name === space.name && (
-                    <div className="space-y-2 px-2 pt-2 pb-1 text-sm text-neutral-700">
-                      <p>{room.description}</p>
-                      <p className="font-medium">Availability unknown</p>
-                      <a href={centralLibrary.rules} className="inline-flex min-h-11 items-center text-maroon-dark underline underline-offset-2">
-                        Central Library access and use rules
-                      </a>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        <StudySpacePanel
+          ref={libraryHeading}
+          openBuildingId={openBuildingId}
+          onOpenBuilding={openBuilding}
+          onClose={() => setOpenBuildingId(null)}
+        />
       </aside>
     </div>
   );
